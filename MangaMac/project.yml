@@ -1,0 +1,55 @@
+name: MangaMac
+options:
+  bundleIdPrefix: ca.milan
+  deploymentTarget: { macOS: "15.0" }
+  createIntermediateGroups: true
+packages:
+  MangaCore: { path: ../MangaCore }
+  BooksCore: { path: ../BooksCore }
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "Apple Development"
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "2"
+targets:
+  MangaMac:
+    type: application
+    platform: macOS
+    sources: [Sources]
+    dependencies:
+      - package: MangaCore
+        product: MangaKit
+      - package: MangaCore
+        product: MangaCore
+      - package: BooksCore
+        product: ShelfKit
+      - package: BooksCore
+        product: ShelfCore
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDisplayName: Manga
+        CFBundleName: Manga
+        LSApplicationCategoryType: public.app-category.books
+        NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
+    entitlements:
+      path: Sources/MangaMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      configs:
+        Release:
+          DEPLOYMENT_POSTPROCESSING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+          STRIP_STYLE: debugging
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ca.milan.manga.mac
+        PRODUCT_NAME: Manga
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
