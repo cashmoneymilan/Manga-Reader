@@ -142,22 +142,36 @@ public final class HomeFeed {
         loading = true
         defer { loading = false }
         async let comicsDone: Void = loadComics(force: force)
-        await loadShelves(force: force)
+        await loadShelves(force: force, loader: app.imageLoader)
         await loadRecommendations(app.library, force: force)
         await loadGenreCovers(force: force)
         await comicsDone
     }
 
-    private func loadShelves(force: Bool) async {
+    private func loadShelves(force: Bool, loader: ImageLoader) async {
         if !force, let c: Cached<[DiscoveryShelf: [DiscoveryTitle]]> = Self.read("shelves-v2"), c.isFresh(Self.day), !c.value.isEmpty { return }
         if shelves.isEmpty { shelvesLoad = .loading }
         do {
-            let fresh = try await anilist.shelves(DiscoveryShelf.allCases)
+            var requested = DiscoveryShelf.allCases
+            #if os(macOS)
+            // On a cold Mac home, reveal the banner before fetching the other eight shelves.
+            if shelves.isEmpty, let first = try? await anilist.shelves([.trending]),
+               let featured = first[.trending], !featured.isEmpty {
+                try Task.checkCancellation()
+                let artwork = featured.prefix(2).flatMap { [$0.coverURL, $0.bannerURL] }
+                Task(priority: .userInitiated) { await loader.primeArtwork(artwork) }
+                shelves[.trending] = featured
+                requested.removeAll { $0 == .trending }
+            }
+            #endif
+            try Task.checkCancellation()
+            var fresh = try await anilist.shelves(requested)
+            if !requested.contains(.trending) { fresh[.trending] = shelves[.trending] }
             shelves = fresh
             shelvesLoad = .loaded
             Self.write("shelves-v2", fresh)
         } catch {
-            if shelves.isEmpty { shelvesLoad = .failed }
+            if shelvesLoad == .loading { shelvesLoad = Task.isCancelled ? .idle : .failed }
         }
     }
 

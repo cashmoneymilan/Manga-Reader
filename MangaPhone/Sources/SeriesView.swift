@@ -317,11 +317,11 @@ struct SeriesView: View {
             }
     }
 
-    /// "220 Chapters" and the filter + sort controls, right above the list.
+    /// Total rows and the filter + sort controls, right above the list.
     private var chapterHeading: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: model.list.map { $0.mainChapterCount == 1 ? "1 \(series.kind.chapterWord)" : "\($0.mainChapterCount) \(series.kind.chaptersWord)" } ?? series.kind.chaptersWord)
+                Text(verbatim: model.list?.entryHeading ?? series.kind.chaptersWord)
                     .font(Theme.Font.section).foregroundStyle(Theme.ink)
                 Spacer()
                 Button {
@@ -388,7 +388,7 @@ struct SeriesView: View {
         let word = series.kind.chaptersWord.lowercased()
         guard let list = model.list, !list.chapters.isEmpty else { return model.loading ? "Loading \(word)…" : "" }
         let status = list.details.first { $0.status != .unknown }?.status.label ?? ""
-        let count = list.mainChapterCount == 1 ? "1 \(series.kind.chapterWord.lowercased())" : "\(list.mainChapterCount) \(word)"
+        let count = list.entrySummary
         return status.isEmpty ? count : "\(status), \(count)"
     }
 

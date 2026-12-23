@@ -62,8 +62,7 @@ import MangaKit
         var parts: [String] = []
         if let authors = list.details.first(where: { !$0.authors.isEmpty })?.authors { parts.append(authors.prefix(2).joined(separator: " and ")) }
         if let status = list.details.map(\.status).first(where: { $0 != .unknown }), !status.label.isEmpty { parts.append(status.label) }
-        let word = list.series.kind.chapterWord.lowercased()
-        let main = list.mainChapterCount; if main > 0 { parts.append("\(main) \(word)\(main == 1 ? "" : "s")") }
+        if !list.chapters.isEmpty { parts.append(list.entrySummary) }
         return parts.joined(separator: ", ")
     }
 }

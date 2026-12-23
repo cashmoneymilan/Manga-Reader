@@ -10,7 +10,7 @@ struct HomeView: View {
     var body: some View {
         PageScroll {
           ScrollViewReader { proxy in
-            VStack(alignment: .leading, spacing: 0) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Home").font(Theme.Font.title)
                     Spacer()
@@ -26,7 +26,10 @@ struct HomeView: View {
                     .disabled(refreshing)
                 }
                 .padding(.bottom, 24)
-                MacHero(slides: heroSlides).padding(.bottom, 36)
+                let slides = heroSlides
+                let artwork = slides.prefix(2).flatMap { [$0.item.coverURL, $0.item.discovery?.bannerURL] }
+                MacHero(slides: slides).padding(.bottom, 36)
+                    .task(id: artwork, priority: .userInitiated) { await app.imageLoader.primeArtwork(artwork) }
                 if let notice = app.importNotice {
                     HStack(spacing: 12) {
                         Image(systemName: "books.vertical.fill").foregroundStyle(Theme.accent)

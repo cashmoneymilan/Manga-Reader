@@ -3,6 +3,23 @@ import MangaCore
 
 // MARK: Wording
 
+public extension MergedChapterList {
+    /// Count exactly the rows shown under All. Split and unnumbered releases can be canonical.
+    var entryHeading: String {
+        let count = chapters.count
+        guard count == mainChapterCount else { return count == 1 ? "1 Entry" : "\(count) Entries" }
+        return "\(count) \(count == 1 ? series.kind.chapterWord : series.kind.chaptersWord)"
+    }
+
+    var entrySummary: String {
+        let numbered = mainChapterCount
+        let other = chapters.count - numbered
+        if other == 0 || numbered == 0 { return entryHeading.lowercased() }
+        let kind = numbered == 1 ? series.kind.chapterWord : series.kind.chaptersWord
+        return "\(numbered) \(kind.lowercased()) + \(other) other \(other == 1 ? "entry" : "entries")"
+    }
+}
+
 public extension MediaKind {
     /// What one entry in the chapter list is called: comics have issues, everything else chapters.
     var chapterWord: String { self == .comic ? "Issue" : "Chapter" }

@@ -84,6 +84,9 @@ struct HomeView: View {
             latestLoaded = true
         }
         .task { await feed.load(app) }
+        .task(id: heroItems.prefix(4).map { $0.series.coverURL }, priority: .userInitiated) {
+            await app.imageLoader.primeArtwork(heroItems.prefix(4).map { $0.series.coverURL })
+        }
         #if DEBUG
         .task { await debugHooks(proxy) }
         #endif

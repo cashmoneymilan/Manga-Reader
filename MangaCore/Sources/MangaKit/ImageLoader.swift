@@ -62,6 +62,7 @@ public actor ImageLoader {
     private nonisolated let memory = ImageMemoryCache()
     private let diskDir: URL
     private var inFlight: [URL: Task<Data, Error>] = [:]
+    private var decoding: [URL: Task<PlatformImage, Error>] = [:]
 
     /// `directory` nil = Caches/Manga/images.
     public init(directory: URL? = nil) {
@@ -96,8 +97,32 @@ public actor ImageLoader {
         _ = try await image(page.imageURL, headers: page.headers)
     }
 
+    /// Start just the first screen's artwork before other shelves compete for bandwidth.
+    /// Uses this library's existing memory, disk and in-flight caches.
+    public func primeArtwork(_ urls: [URL?]) async {
+        var seen = Set<URL>()
+        let first = urls.compactMap { $0 }.filter { seen.insert($0).inserted }.prefix(4)
+        await withTaskGroup(of: Void.self) { group in
+            for url in first where memory.image(for: url) == nil {
+                group.addTask(priority: .userInitiated) { [self] in
+                    guard !Task.isCancelled else { return }
+                    _ = try? await image(url)
+                }
+            }
+        }
+    }
+
     public func image(_ url: URL, headers: [String: String]? = nil) async throws -> PlatformImage {
         if let img = memory.image(for: url) { return img }
+        // A visible card may join a prefetch while the bytes are still arriving.
+        if let task = decoding[url] { return try await task.value }
+        let task = Task { try await self.decode(url, headers: headers) }
+        decoding[url] = task
+        defer { decoding[url] = nil }
+        return try await task.value
+    }
+
+    private func decode(_ url: URL, headers: [String: String]?) async throws -> PlatformImage {
         let data = try await data(url, headers: headers)
         guard let decoded = PlatformImage(data: data) else { throw URLError(.cannotDecodeContentData) }
         #if canImport(UIKit)
@@ -201,8 +226,11 @@ public struct RemoteImage: View {
     let url: URL?
     let headers: [String: String]?
     let contentMode: ContentMode
-    @State private var image: PlatformImage?
-    @State private var failed = false
+    private struct Request: Hashable {
+        let url: URL?
+        let loader: ObjectIdentifier
+    }
+    @State private var result: (key: Request, image: PlatformImage?)?
     @Environment(\.imageLoader) private var sectionLoader
 
     public init(_ url: URL?, headers: [String: String]? = nil, contentMode: ContentMode = .fill) {
@@ -210,21 +238,25 @@ public struct RemoteImage: View {
     }
 
     public var body: some View {
+        let loader = sectionLoader ?? ImageLoader.shared
+        let key = Request(url: url, loader: ObjectIdentifier(loader))
+        let current = result?.key == key ? result?.image : nil
+        let ready = current ?? url.flatMap { loader.cachedImageSync($0) }
         ZStack {
-            if let image {
-                Image(platformImage: image).resizable().aspectRatio(contentMode: contentMode)
+            if let ready {
+                Image(platformImage: ready).resizable().aspectRatio(contentMode: contentMode)
             } else {
                 Rectangle().fill(Theme.surface2)
-                if failed { Image(systemName: "photo").foregroundStyle(Theme.ink3) }
+                if url == nil || result?.key == key { Image(systemName: "photo").foregroundStyle(Theme.ink3) }
             }
         }
-        .task(id: url) {
-            failed = false
-            guard let url else { image = nil; failed = true; return }
-            let loader = sectionLoader ?? ImageLoader.shared
-            if let cached = loader.cachedImageSync(url) { image = cached; return }
-            image = nil
-            do { image = try await loader.image(url, headers: headers) } catch { failed = true }
+        .task(id: key) {
+            guard let url else { result = nil; return }
+            if let ready { result = (key, ready); return }
+            result = nil
+            let fetched = try? await loader.image(url, headers: headers)
+            guard !Task.isCancelled else { return }
+            result = (key, fetched)
         }
     }
 }
