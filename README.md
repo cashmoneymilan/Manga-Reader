@@ -1,8 +1,8 @@
 # Manga
 
-A native manga and book reader for Mac, iPhone and iPad.
+A native manga and book reader for Mac, iPhone and iPad. Version 1.1.1 prioritizes visible covers and separates chapter counts from extras.
 
-[Download Manga for Mac](https://github.com/cashmoneymilan/Manga-Reader/releases/latest/download/Manga.dmg) · [All downloads and checksums](https://github.com/cashmoneymilan/Manga-Reader/releases/latest)
+[Download Manga for Mac](https://github.com/cashmoneymilan/Manga-Reader/releases/latest/download/Manga.dmg) · [iPhone and iPad · unsigned](https://github.com/cashmoneymilan/Manga-Reader/releases/latest/download/Manga-iOS-unsigned.ipa) · [All downloads and checksums](https://github.com/cashmoneymilan/Manga-Reader/releases/latest)
 
 ## First read
 
